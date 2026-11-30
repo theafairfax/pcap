@@ -130,7 +130,7 @@ LEGACY_EXPORT_COLUMNS = [
     'AP Half width (ms)', 'AHP Location (ms)', 'AHP Onset (ms)',
     'AHP Half-Fall (ms)', 'AP amplitude (mV)', 'AHP amplitude (mV)',
 ]
-EXPORT_COLUMNS = LEGACY_EXPORT_COLUMNS + VOLTAGE_EXPORT_COLUMNS + RMP_METADATA_COLUMNS + ['AHP duration (ms)', 'AHP duration assessed']
+EXPORT_COLUMNS = LEGACY_EXPORT_COLUMNS + VOLTAGE_EXPORT_COLUMNS + RMP_METADATA_COLUMNS + ['AHP duration (ms)', 'AHP duration assessed', 'AHP duration recovery (%)']
 # Only coordinate timestamps are shifted; elapsed durations and voltages are not.
 EXPORT_TIMES = [
     'AP Location (ms)', 'AP Onset (ms)', 'AP Rise 10% (ms)',
@@ -141,7 +141,7 @@ EXPORT_TIMES = [
 # RMP sweep count is metadata, not a statistical hypothesis.
 COMPARISON_COLUMNS = [
     c for c in EXPORT_COLUMNS if c not in ('Filename', 'Sampling Rate (Hz)',
-                                         'Sweep', 'AP Location (ms)', 'RMP sweeps used', 'AHP duration assessed')
+                                         'Sweep', 'AP Location (ms)', 'RMP sweeps used', 'AHP duration assessed', 'AHP duration recovery (%)')
 ]
 VOLTAGE_MEASURE_ORDER = (
     'Average RMP (mV)', 'AP onset Vm (mV)',
@@ -188,6 +188,9 @@ def export_frame(rows, relative=False, include_groups=False):
     }
     mapping['AHP duration (ms)'] = 'AHP duration (ms)'
     for column in EXPORT_COLUMNS:
+        if column == 'AHP duration recovery (%)':
+            out[column] = 50
+            continue
         if column == 'AHP duration assessed':
             out[column] = [int(r.get('AHP duration assessed', r.get('Analysis version') == ANALYSIS_VERSION) == 1) for r in rows]
             continue
@@ -292,6 +295,10 @@ def import_kinetics_csv(data, filename='previous_export.csv', timing='Auto'):
             row['Group'] = group_values.iloc[position]
         for key, dest in column_map.items():
             row[dest] = numeric[key].iloc[position] if key in numeric else np.nan
+        # Old exports used full recovery; never pool those durations with 50% recovery.
+        if 'AHP duration recovery (%)' not in numeric or numeric['AHP duration recovery (%)'].iloc[position] != 50:
+            row['AHP duration (ms)'] = np.nan
+            row['AHP duration assessed'] = 0
         depth = numeric['AHP amplitude (mV)'].iloc[position]
         row['AHP Amplitude from AP threshold (mV)'] = -depth if pd.notna(depth) else np.nan
         if any(pd.isna(numeric[k].iloc[position]) for k in LEGACY_EXPORT_COLUMNS if k in COMPARISON_COLUMNS):

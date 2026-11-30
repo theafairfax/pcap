@@ -3,7 +3,7 @@ from dataclasses import dataclass, asdict
 import numpy as np
 from .measurements import analyze_events, detect_peaks, MAX_AHP_TROUGH_WINDOW_MS
 
-ANALYSIS_VERSION = 'first-event-1.6'
+ANALYSIS_VERSION = 'first-event-1.7'
 LEGACY_ANALYSIS_VERSION = 'first-event-1.0'
 MARKERS = ('Location', 'Onset', 'Rise 10%', 'Rise 90%', 'Half rise', 'Half fall', 'Rebound', 'Return')
 

@@ -69,6 +69,10 @@ class AHPResolutionWaveformTests(unittest.TestCase):
         imported, _ = import_kinetics_csv(export_frame(self.rows, relative=True).to_csv(index=False).encode())
         self.assertEqual(imported[0]['AHP duration (ms)'], 12.)
         self.assertEqual(imported[2]['AHP duration assessed'], 0)
+        old = export_frame(self.rows).drop(columns=['AHP duration recovery (%)'])
+        legacy, _ = import_kinetics_csv(old.to_csv(index=False).encode())
+        self.assertTrue(np.isnan(legacy[0]['AHP duration (ms)']))
+        self.assertEqual(legacy[0]['AHP duration assessed'], 0)
 
     def test_undefined_all_resolved(self):
         rows = [row(i, i // 3) for i in range(6)]

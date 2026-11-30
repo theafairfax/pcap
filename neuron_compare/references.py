@@ -5,7 +5,7 @@ import numpy as np
 from .core import ANALYSIS_VERSION, LEGACY_ANALYSIS_VERSION
 from .measurements import analyze_events, MAX_AHP_TROUGH_WINDOW_MS
 
-SUPPORTED_REFERENCE_VERSIONS = (ANALYSIS_VERSION, 'first-event-1.5', 'first-event-1.4', 'first-event-1.3', 'first-event-1.1', LEGACY_ANALYSIS_VERSION)
+SUPPORTED_REFERENCE_VERSIONS = (ANALYSIS_VERSION, 'first-event-1.6', 'first-event-1.5', 'first-event-1.4', 'first-event-1.3', 'first-event-1.1', LEGACY_ANALYSIS_VERSION)
 
 
 def clean(value):
