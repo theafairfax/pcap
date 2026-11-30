@@ -357,9 +357,9 @@ def render_groups(batch):
             st.download_button(f'Download AHP duration ({recovery}%) resolution counts CSV',
                                duration_counts.to_csv(index=False).encode('utf-8-sig'),
                                file_name=f'ahp_duration_{recovery}_resolution_counts.csv', mime='text/csv')
-            st.download_button('Download AHP duration resolution statistics CSV',
+            st.download_button(f'Download AHP duration ({recovery}%) resolution statistics CSV',
                                duration_tests.to_csv(index=False).encode('utf-8-sig'),
-                               file_name='ahp_duration_resolution_statistics.csv', mime='text/csv')
+                               file_name=f'ahp_duration_{recovery}_resolution_statistics.csv', mime='text/csv')
     with tabs[2]:
         st.caption('First: raw average RMP and AP onset Vm; next: raw AP peak and AHP trough Vm; '
                    'then: AP peak height and positive AHP trough depth relative to AP onset; '
