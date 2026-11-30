@@ -3,7 +3,7 @@ from dataclasses import dataclass, asdict
 import numpy as np
 from .measurements import analyze_events, detect_peaks, MAX_AHP_TROUGH_WINDOW_MS
 
-ANALYSIS_VERSION = 'first-event-1.4'
+ANALYSIS_VERSION = 'first-event-1.5'
 LEGACY_ANALYSIS_VERSION = 'first-event-1.0'
 MARKERS = ('Location', 'Onset', 'Rise 10%', 'Rise 90%', 'Half rise', 'Half fall', 'Rebound')
 
@@ -44,19 +44,51 @@ def injection_window(sweep, settings):
     return lo, hi, source
 
 
+def eligible_window(sweep, settings):
+    """Return physical injection bounds and exclusive AP selection cutoff.
+
+    Manual bounds override automatic timing. A voltage-only sweep retains
+    the legacy full-sweep fallback when no timing information is available.
+    A measured current trace without a positive step is never eligible.
+    """
+    lo, hi, source = injection_window(sweep, settings)
+    manual = settings.start_ms is not None and settings.end_ms is not None
+    current = sweep.current
+    if not manual and current is not None and np.all(np.isfinite(current)):
+        base = np.median(current[:max(2, int(.02*len(current)))])
+        dev = current - base
+        active = np.flatnonzero(dev > max(1., .05*max(0., float(dev.max()))))
+        if not len(active):
+            return lo, hi, source, lo
+        # Use the longest contiguous positive step, not the span of all pulses.
+        runs = np.split(active, np.flatnonzero(np.diff(active) > 1) + 1)
+        step = max(runs, key=len)
+        lo = float(sweep.time[step[0]]) if settings.start_ms is None else lo
+        hi = float(sweep.time[min(step[-1]+1, len(current)-1)]) if settings.end_ms is None else hi
+        if hi <= lo:
+            return lo, hi, source, lo
+        source = 'Current-derived injection window' if settings.start_ms is None and settings.end_ms is None else source
+    if source == 'Full sweep (no resolvable current step)':
+        return lo, hi, source, hi
+    return lo, hi, source, lo + .75*(hi-lo)
+
+
 def count_spikes(sweep, settings):
-    lo, hi, _ = injection_window(sweep, settings)
+    lo, hi, _, cutoff = eligible_window(sweep, settings)
     peaks = detect_peaks(sweep.time, sweep.voltage, settings.height, settings.prominence, settings.separation_ms)
-    return int(np.sum((sweep.time[peaks] >= lo) & (sweep.time[peaks] < hi)))
+    return int(np.sum((sweep.time[peaks] >= lo) & (sweep.time[peaks] < cutoff)))
 
 
 def first_event(sweep, settings=Settings(), metadata=None):
-    lo, hi, source = injection_window(sweep, settings)
+    lo, hi, source, cutoff = eligible_window(sweep, settings)
+    if cutoff <= lo:
+        raise ValueError('No positive current injection window in this sweep.')
     kwargs = asdict(settings)
     kwargs.pop('start_ms'); kwargs.pop('end_ms')
     rows = analyze_events(sweep.time, sweep.voltage, lo, hi, **kwargs)
+    rows = [row for row in rows if sweep.time[row['Peak sample']] < cutoff]
     if not rows:
-        raise ValueError('No AP detected in this sweep’s injection window. Choose another sweep or adjust analysis.')
+        raise ValueError('No eligible AP in the first 75% of current injection. Choose another sweep or adjust analysis.')
     row = rows[0]
     # Include a little pre-onset context but no second AP in the stored capture.
     peak = row['SPIKE Location (ms)']
@@ -65,7 +97,8 @@ def first_event(sweep, settings=Settings(), metadata=None):
     mask = (sweep.time*1000 >= start) & (sweep.time*1000 <= end)
     return {'schema_version': 1, 'analysis_version': ANALYSIS_VERSION,
             'metadata': dict(metadata or {}, sweep=int(sweep.index), window_source=source,
-                             injection_start_ms=lo*1000, injection_end_ms=hi*1000),
+                             injection_start_ms=lo*1000, injection_end_ms=hi*1000,
+                             ap_selection_end_ms=cutoff*1000),
             'settings': asdict(settings), 'time_ms': sweep.time[mask]*1000,
             'voltage_mv': sweep.voltage[mask], 'measurements': row}
 
