@@ -103,7 +103,7 @@ def analyze_file(data, filename, channel=0, settings=Settings()):
                     row[f'{label} {name}'] = value
             for marker in MARKERS:
                 row[f'{label} {marker} (ms)'] = r.get(f'{block} {marker} (ms)', np.nan)
-        required = [c for c in KINETIC_COLUMNS if 'rebound' not in c.lower() and c not in ('AHP duration (50%) (ms)', 'AHP return time (ms)')]
+        required = [c for c in KINETIC_COLUMNS if 'rebound' not in c.lower() and c not in ('AHP duration (50%) (ms)', 'AHP duration (25%) (ms)', 'AHP return time (ms)')]
         row['Status'] = 'OK' if all(np.isfinite(row[c]) for c in required) else 'Partial'
         row['Detail'] = r['Status']
     except Exception as err:
@@ -252,6 +252,7 @@ def import_kinetics_csv(data, filename='previous_export.csv', timing='Auto'):
     peaks = pd.to_numeric(source['AP Location (ms)'], errors='coerce')
     inferred = 'Relative' if peaks.notna().all() and np.all(np.abs(peaks.to_numpy()) < 1e-6) else 'Absolute'
     actual_basis = inferred if timing == 'Auto' else timing
+    explicit_d50 = 'AHP duration (50%) (ms)' in source
     # Migrate explicitly labeled 1.7 D50 exports; never migrate full recovery.
     if 'AHP duration (50%) (ms)' not in source and 'AHP duration (ms)' in source and 'AHP duration recovery (%)' in source:
         source['AHP duration (50%) (ms)'] = source['AHP duration (ms)'].where(pd.to_numeric(source['AHP duration recovery (%)'], errors='coerce').eq(50))
@@ -304,7 +305,7 @@ def import_kinetics_csv(data, filename='previous_export.csv', timing='Auto'):
         for key, dest in column_map.items():
             row[dest] = numeric[key].iloc[position] if key in numeric else np.nan
         # Old exports used full recovery; never pool those durations with 50% recovery.
-        if 'AHP duration recovery (%)' not in numeric or numeric['AHP duration recovery (%)'].iloc[position] != 50:
+        if not explicit_d50 and ('AHP duration recovery (%)' not in numeric or numeric['AHP duration recovery (%)'].iloc[position] != 50):
             row['AHP duration (50%) (ms)'] = np.nan
             row['AHP duration assessed'] = 0
         row['AHP duration (25%) assessed'] = int('AHP duration (25%) (ms)' in numeric and ('AHP duration (25%) assessed' not in numeric or numeric['AHP duration (25%) assessed'].iloc[position] == 1))
