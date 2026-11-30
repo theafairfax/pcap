@@ -38,4 +38,4 @@ Average pre-injection RMP is recording-wide: the mean voltage before current inj
 
 AP onset Vm is the voltage sampled at dV/dt-defined onset, and **is not** resting potential. The eight voltage measures consist of raw RMP, onset, AP peak and AHP trough, onset-referenced differences (AP peak − onset; onset − AHP trough as positive depth), and signed RMP differences (AP peak − RMP; AHP trough − RMP). A negative RMP-referenced trough means hyperpolarization relative to resting voltage.
 
-AHP duration equals the interpolated first upward return to the onset voltage after the trough minus the interpolated AHP onset time. No observed return before the recovery boundary is missing, not zero.
+AHP duration equals the interpolated first upward crossing of the midpoint between onset and trough voltages after the trough minus the interpolated AHP onset time. No observed return before the recovery boundary is missing, not zero.
