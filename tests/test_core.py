@@ -48,7 +48,7 @@ class CoreTests(unittest.TestCase):
 
     def test_unresolved_ahp_is_missing_and_json_is_strict(self):
         sw=self.train()
-        e=first_event(sw,Settings(end_ms=21.))
+        e=first_event(sw,Settings(start_ms=19.5,end_ms=21.))
         self.assertTrue(np.isnan(e['measurements']['AHP Location (ms)']))
         e['metadata']['id']='missing'
         with tempfile.TemporaryDirectory() as d:
@@ -134,7 +134,23 @@ class CoreTests(unittest.TestCase):
 
     def test_missing_half_fall_and_early_injection_end_do_not_find_late_ahp(self):
         for end_ms in (20.2,21.8):
-            event=first_event(self.train(),Settings(end_ms=end_ms))
+            event=first_event(self.train(),Settings(start_ms=19.5,end_ms=end_ms))
             self.assertTrue(np.isnan(event['measurements']['AHP Location (ms)']))
-        r=first_event(self.train(),Settings(end_ms=20.2))['measurements']
+        r=first_event(self.train(),Settings(start_ms=19.5,end_ms=20.2))['measurements']
         self.assertIn('No AP half-fall',r['Status'])
+
+    def test_positive_step_eligibility_and_recovery(self):
+        sw = self.train()
+        sw.current = np.where((sw.time >= .01) & (sw.time < .07), 100., 0.)
+        self.assertEqual(count_spikes(sw, Settings()), 1)
+        event = first_event(sw)
+        self.assertAlmostEqual(event['metadata']['ap_selection_end_ms'], 55.)
+        self.assertAlmostEqual(event['metadata']['injection_end_ms'], 70.)
+        sw.current = np.where((sw.time >= .03) & (sw.time < .065), 100., 0.)
+        self.assertEqual(count_spikes(sw, Settings()), 0)
+        with self.assertRaises(ValueError):
+            first_event(sw)
+        sw.current *= -1
+        self.assertEqual(count_spikes(sw, Settings()), 0)
+        sw.current[:] = 0
+        self.assertEqual(count_spikes(sw, Settings()), 0)

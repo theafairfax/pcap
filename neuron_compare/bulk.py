@@ -76,7 +76,7 @@ def analyze_file(data, filename, channel=0, settings=Settings()):
                 selected = sweep
                 break
         if selected is None:
-            row.update(Status='No AP', Detail='No AP detected in any sweep injection window.')
+            row.update(Status='No AP', Detail='No eligible AP detected in the first 75% of positive current injection in any sweep. For voltage-only recordings, specify injection bounds manually.')
             return row
         event = first_event(selected, settings)
         r, meta = event['measurements'], event['metadata']

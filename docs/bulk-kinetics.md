@@ -27,3 +27,7 @@ Enable **Assign groups during upload** and select the number of groups (2 throug
 **AP onset Vm (mV)** is the raw voltage at the configured dV/dt threshold. It is distinct from average RMP. Existing AP amplitude is AP peak minus AP onset Vm; positive AHP amplitude is AP onset Vm minus AHP trough Vm. New RMP-relative values are **signed**: AP peak minus average RMP and AHP trough minus average RMP. These values are unchanged between absolute and relative timestamp exports.
 
 Previously generated CSVs remain readable for available measures, but missing pre-injection RMP cannot be reconstructed from scalar kinetics. Reprocess raw recordings to populate all eight comparison panels.
+
+### Injection-relative AP eligibility
+
+Only AP peaks in the first 75% of the positive current step are eligible. The first qualifying sweep in recording order contributes its first eligible AP. The cutoff does not shorten the AHP recovery window. With no usable current trace, set both injection bounds manually; otherwise the legacy full-sweep fallback applies. A known current trace with no positive step is excluded unless manually overridden. Reprocess previous exports to apply the new selection rule.

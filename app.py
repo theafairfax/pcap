@@ -102,7 +102,7 @@ def render_visualizer():
                 reference_counts=[count_spikes(s,settings) for s in reference_sweeps]
                 reference_default=next((i for i,n in enumerate(reference_counts) if n),0)
                 reference_selected=st.sidebar.selectbox('Reference sweep',range(len(reference_sweeps)),index=reference_default,
-                    format_func=lambda i:f'Sweep {reference_sweeps[i].index} · {reference_counts[i]} APs',
+                    format_func=lambda i:f'Sweep {reference_sweeps[i].index} · {reference_counts[i]} eligible APs',
                     key='reference_sweep_'+reference_identity)
                 reference_event=analyze(reference_sweeps[reference_selected],settings)
                 reference_event['metadata'].update(label=reference_upload.name,source='User Uploaded',id=reference_identity)
@@ -128,7 +128,7 @@ def render_visualizer():
             default=next((i for i,n in enumerate(counts) if n),0)
             identity=hashlib.sha256(upload.getvalue()).hexdigest()[:12]
             selected=st.sidebar.selectbox('Sweep',range(len(sweeps)),index=default,
-                        format_func=lambda i:f'Sweep {sweeps[i].index} · {counts[i]} APs',key='sweep_'+identity)
+                        format_func=lambda i:f'Sweep {sweeps[i].index} · {counts[i]} eligible APs',key='sweep_'+identity)
             sw=sweeps[selected]
             query=analyze(sw,settings)
             query['metadata'].update(label=upload.name,source='Your upload',id=identity)
@@ -138,9 +138,10 @@ def render_visualizer():
                                         y=sw.voltage[::max(1,len(sw.time)//20000)],line=dict(color='#111827')))
                 meta=query['metadata']
                 fig.add_vrect(x0=meta['injection_start_ms'],x1=meta['injection_end_ms'],fillcolor='#14b8a6',opacity=.12,line_width=0)
+                fig.add_vrect(x0=meta['ap_selection_end_ms'],x1=meta['injection_end_ms'],fillcolor='#dc2626',opacity=.18,line_width=0)
                 fig.update_layout(xaxis_title='Sweep time (ms)',yaxis_title='Vm (mV)',height=280)
                 st.plotly_chart(fig,width='stretch')
-                st.caption(meta['window_source']+f'. Analysis uses only the first AP during this window. AHP trough searches end {settings.ahp_trough_window_ms:g} ms after AP half-fall, or earlier at the next AP onset, window end, or capture limit.')
+                st.caption(meta['window_source']+f'. Analysis uses the first eligible AP before the red final-quarter region. Without current timing, set the injection window manually. AHP trough searches end {settings.ahp_trough_window_ms:g} ms after AP half-fall, or earlier at the next AP onset, window end, or capture limit.')
         except Exception as err:
             st.warning(str(err)); return
     elif demo:
