@@ -3,9 +3,9 @@ from dataclasses import dataclass, asdict
 import numpy as np
 from .measurements import analyze_events, detect_peaks, MAX_AHP_TROUGH_WINDOW_MS
 
-ANALYSIS_VERSION = 'first-event-1.7'
+ANALYSIS_VERSION = 'first-event-1.8'
 LEGACY_ANALYSIS_VERSION = 'first-event-1.0'
-MARKERS = ('Location', 'Onset', 'Rise 10%', 'Rise 90%', 'Half rise', 'Half fall', 'Rebound', 'Return')
+MARKERS = ('Location', 'Onset', 'Rise 10%', 'Rise 90%', 'Half rise', 'Half fall', 'Rebound', 'Return', 'Return 25%')
 
 
 @dataclass(frozen=True)
@@ -118,7 +118,8 @@ def metrics(event, block):
             'AHP onset time (ms)': onset, 'AHP trough time (ms)': peak,
             'AHP trough voltage (mV)': r['AHP trough Vm (mV)'],
             'AHP half-fall time (ms)': r.get('AHP Half fall (ms)', np.nan),
-            'AHP duration (ms)': r.get('AHP duration (ms)', np.nan),
+            'AHP duration (50%) (ms)': r.get('AHP duration (ms)', np.nan),
+            'AHP duration (25%) (ms)': r.get('AHP duration (25%) (ms)', np.nan),
             'AHP return time (ms)': r.get('AHP Return (ms)', np.nan),
             'AHP rebound time (ms)': r.get('AHP Rebound (ms)', np.nan),
             'AHP rebound latency from trough (ms)': r.get('AHP Rebound latency (ms)', np.nan)} if block == 'AHP' else {})}
@@ -151,6 +152,9 @@ def coordinates(event, block, mode, normalize):
         recovery_return = r.get('AHP Return (ms)', np.nan)
         if np.isfinite(recovery_return):
             hi = min(t[-1], max(hi, recovery_return+1.))
+        quarter_return = r.get('AHP Return 25% (ms)', np.nan)
+        if np.isfinite(quarter_return):
+            hi = min(t[-1], max(hi, quarter_return+1.))
         if np.isfinite(rebound):
             hi = min(t[-1], max(hi, rebound+1.))
     if hi <= lo:
