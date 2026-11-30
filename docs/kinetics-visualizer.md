@@ -7,3 +7,5 @@ Use it to inspect AP threshold/onset, peak, rise landmarks, half-height crossing
 The AHP search looks for the lowest post-AP voltage up to **30 ms after AP half-fall**, stopping sooner at the next AP, injection end, or capture boundary. Later minima do not count as AHP troughs.
 
 For measurement conventions, see [Mathematical Methods](mathematical-methods.md).
+
+AP selection uses the first 75% of the positive current step (peak timing). The final quarter is excluded from selection, not from recovery measurements. Set both injection bounds manually for voltage-only recordings; without usable current timing the full-sweep fallback remains available. Older reference captures cannot be retrospectively screened across their original sweeps.
