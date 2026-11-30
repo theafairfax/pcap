@@ -20,7 +20,7 @@ def compact_analysis(data, name, channel, settings):
 
 def render_bulk():
     st.subheader('Bulk Kinetics')
-    st.write('Upload rheobase step recordings. Each file contributes the first AP/AHP from its first AP-generating sweep, in recording order.')
+    st.write('Upload rheobase step recordings. Each file contributes the first eligible AP/AHP from its first qualifying sweep, in recording order.')
     grouped = st.checkbox('Assign groups during upload', value=False, key='bulk_group_mode',
                           help='Separate recordings into 2–6 groups. CSV Group values run from 0 to 5 and are auto-assigned in Compare Groups.')
     if grouped:
@@ -58,7 +58,7 @@ def render_bulk():
     settings = Settings(height=height,prominence=prominence,dvdt_threshold=dvdt,ahp_window_ms=recovery,
                         ahp_trough_window_ms=trough_window,ahp_post_injection=post_injection,
                         start_ms=start if manual else None,end_ms=end if manual else None)
-    st.caption('AHP trough search and recovery are independently configurable. AP and AHP half widths = half-fall − half-rise. Average RMP is the equal-weighted mean of each sweep’s pre-injection voltage average, with the detected injection start or manually specified injection start used to define its baseline. Unresolved measurements remain blank.')
+    st.caption('Only APs in the first 75% of positive injection are eligible. Voltage-only recordings require manual bounds to apply this filter reliably. AHP trough search and recovery are independently configurable. AP and AHP half widths = half-fall − half-rise. Average RMP is the equal-weighted mean of each sweep’s pre-injection voltage average, with the detected injection start or manually specified injection start used to define its baseline. Unresolved measurements remain blank.')
     files = []
     for i, (upload, group) in enumerate(uploaded):
         digest = hashlib.sha256(upload.getvalue()).hexdigest()
