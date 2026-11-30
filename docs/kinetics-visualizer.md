@@ -10,4 +10,4 @@ For measurement conventions, see [Mathematical Methods](mathematical-methods.md)
 
 AP selection uses the first 75% of the positive current step (peak timing). The final quarter is excluded from selection, not from recovery measurements. Set both injection bounds manually for voltage-only recordings; without usable current timing the full-sweep fallback remains available. Older reference captures cannot be retrospectively screened across their original sweeps.
 
-AHP Return marks the first upward arrival at the midpoint between AHP onset and trough voltage after the trough. AHP duration is Return minus Onset; no crossing means an unresolved measurement.
+AHP duration (25%) and AHP duration (50%) are elapsed times from AHP onset to the first upward crossing after the resolved trough of 25% or 50% of the voltage distance from trough to onset, respectively. Both use the same recovery boundaries; missing crossings remain blank. Separate resolution analyses count assessed AP-positive recordings, with unassessed legacy rows excluded. Previous explicitly labeled 50% exports retain D50, but must be regenerated for D25.
