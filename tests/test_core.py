@@ -91,7 +91,7 @@ class CoreTests(unittest.TestCase):
         t=np.arange(0.,.1,.00002)
         # Fast AHP at 22 ms, followed by a deeper dip beyond the 40 ms cutoff.
         v=np.interp(t*1000,[0,18,19,20,21,22,28,65,80,100],
-                    [-65,-65,-60,30,-65,-75,-65,-79,-65,-65])
+                    [-65,-65,-60,30,-65,-75,-65,-77,-65,-65])
         event=first_event(Sweep(0,t,v))
         r=event['measurements']
         self.assertAlmostEqual(r['AHP Location (ms)'],22.)
