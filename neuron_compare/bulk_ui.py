@@ -350,7 +350,7 @@ def render_groups(batch):
         st.subheader('AHP duration resolution')
         duration_chart, duration_counts, duration_tests = ahp_resolution_analysis(rows, active, duration=True)
         st.plotly_chart(duration_chart, width='stretch', key='ahp_duration_resolution_chart')
-        st.caption('Resolved = first return to AHP onset voltage after a resolved trough, before the next AP or injection end and within the capture window. All assessed AP-positive recordings are included; legacy recordings without duration measurements are excluded. Pearson chi-squared is an omnibus comparison; Fisher exact is provided for two groups with small expected counts.')
+        st.caption('Resolved = first upward crossing of the onset/trough voltage midpoint after a resolved trough, before the next AP or injection end and within the capture window. All assessed AP-positive recordings are included; legacy recordings without 50% recovery duration measurements are excluded. Pearson chi-squared is an omnibus comparison; Fisher exact is provided for two groups with small expected counts.')
         st.dataframe(duration_counts, hide_index=True, width='stretch')
         st.dataframe(duration_tests, hide_index=True, width='stretch')
         st.download_button('Download AHP duration resolution counts CSV',
