@@ -13,10 +13,10 @@ KINETIC_COLUMNS = ([f'AP {name}' for name in STANDARD_METRICS]
                    + [f'AHP {name}' for name in ('Trough Vm (mV)',)+STANDARD_METRICS[1:]]
                    + ['AP peak to AHP trough (ms)', 'AHP onset time (ms)', 'AHP trough time (ms)',
                       'AHP trough voltage (mV)', 'AHP half-fall time (ms)',
-                      'AHP rebound time (ms)', 'AHP rebound latency from trough (ms)'])
-MARKER_COLUMNS = ([f'AP {marker} (ms)' for marker in MARKERS if marker != 'Rebound']
+                      'AHP rebound time (ms)', 'AHP rebound latency from trough (ms)', 'AHP duration (ms)', 'AHP return time (ms)'])
+MARKER_COLUMNS = ([f'AP {marker} (ms)' for marker in MARKERS if marker not in ('Rebound', 'Return')]
                   + [f'AHP {marker} (ms)' for marker in MARKERS])
-COLUMNS = (['File ID','Filename','Status','Detail','Sweep','APs in selected sweep','Analysis version',
+COLUMNS = (['File ID','Filename','Status','Detail','Sweep','APs in selected sweep','Analysis version','AHP duration assessed',
             'Voltage channel rank','Analysis settings','Injection start (ms)','Injection end (ms)',
             'Injection window source','Sampling Rate (Hz)','Average RMP (mV)',
             'RMP sweeps used','AP threshold Vm (mV)',
@@ -63,7 +63,7 @@ def analyze_file(data, filename, channel=0, settings=Settings()):
     """Read one recording, retain only scalars, and never skip a partial first AP."""
     row = dict.fromkeys(COLUMNS, np.nan)
     row.update(Filename=filename, Status='Error', Detail='', **{
-        'Analysis version': ANALYSIS_VERSION, 'Voltage channel rank': channel,
+        'Analysis version': ANALYSIS_VERSION, 'AHP duration assessed': 1, 'Voltage channel rank': channel,
         'Analysis settings': json.dumps(asdict(settings), sort_keys=True)})
     try:
         sweeps = load_recording(data, filename, channel)
@@ -103,7 +103,7 @@ def analyze_file(data, filename, channel=0, settings=Settings()):
                     row[f'{label} {name}'] = value
             for marker in MARKERS:
                 row[f'{label} {marker} (ms)'] = r.get(f'{block} {marker} (ms)', np.nan)
-        required = [c for c in KINETIC_COLUMNS if 'rebound' not in c.lower()]
+        required = [c for c in KINETIC_COLUMNS if 'rebound' not in c.lower() and c not in ('AHP duration (ms)', 'AHP return time (ms)')]
         row['Status'] = 'OK' if all(np.isfinite(row[c]) for c in required) else 'Partial'
         row['Detail'] = r['Status']
     except Exception as err:
@@ -130,7 +130,7 @@ LEGACY_EXPORT_COLUMNS = [
     'AP Half width (ms)', 'AHP Location (ms)', 'AHP Onset (ms)',
     'AHP Half-Fall (ms)', 'AP amplitude (mV)', 'AHP amplitude (mV)',
 ]
-EXPORT_COLUMNS = LEGACY_EXPORT_COLUMNS + VOLTAGE_EXPORT_COLUMNS + RMP_METADATA_COLUMNS
+EXPORT_COLUMNS = LEGACY_EXPORT_COLUMNS + VOLTAGE_EXPORT_COLUMNS + RMP_METADATA_COLUMNS + ['AHP duration (ms)', 'AHP duration assessed']
 # Only coordinate timestamps are shifted; elapsed durations and voltages are not.
 EXPORT_TIMES = [
     'AP Location (ms)', 'AP Onset (ms)', 'AP Rise 10% (ms)',
@@ -141,7 +141,7 @@ EXPORT_TIMES = [
 # RMP sweep count is metadata, not a statistical hypothesis.
 COMPARISON_COLUMNS = [
     c for c in EXPORT_COLUMNS if c not in ('Filename', 'Sampling Rate (Hz)',
-                                         'Sweep', 'AP Location (ms)', 'RMP sweeps used')
+                                         'Sweep', 'AP Location (ms)', 'RMP sweeps used', 'AHP duration assessed')
 ]
 VOLTAGE_MEASURE_ORDER = (
     'Average RMP (mV)', 'AP onset Vm (mV)',
@@ -186,7 +186,11 @@ def export_frame(rows, relative=False, include_groups=False):
         # Report positive hyperpolarization depth (threshold - trough).
         'AHP amplitude (mV)': 'AHP Amplitude from AP threshold (mV)',
     }
+    mapping['AHP duration (ms)'] = 'AHP duration (ms)'
     for column in EXPORT_COLUMNS:
+        if column == 'AHP duration assessed':
+            out[column] = [int(r.get('AHP duration assessed', r.get('Analysis version') == ANALYSIS_VERSION) == 1) for r in rows]
+            continue
         if column in ('Filename', 'Sampling Rate (Hz)', 'Sweep'):
             out[column] = frame[column]
         else:
@@ -272,6 +276,7 @@ def import_kinetics_csv(data, filename='previous_export.csv', timing='Auto'):
         'AHP trough relative to avg RMP (mV)': 'AHP trough relative to avg RMP (mV)',
         'RMP sweeps used': 'RMP sweeps used',
     }
+    column_map['AHP duration (ms)'] = 'AHP duration (ms)'
     for position in range(len(source)):
         row = dict.fromkeys(COLUMNS, np.nan)
         label = str(source.iloc[position]['Filename']).strip()
@@ -282,6 +287,7 @@ def import_kinetics_csv(data, filename='previous_export.csv', timing='Auto'):
             'Sweep': numeric['Sweep'].iloc[position],
             'Sampling Rate (Hz)': numeric['Sampling Rate (Hz)'].iloc[position],
         })
+        row['AHP duration assessed'] = (int(numeric['AHP duration assessed'].iloc[position] == 1) if 'AHP duration assessed' in numeric else int('AHP duration (ms)' in numeric))
         if group_values is not None:
             row['Group'] = group_values.iloc[position]
         for key, dest in column_map.items():
