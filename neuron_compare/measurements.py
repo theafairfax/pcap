@@ -7,7 +7,7 @@ import numpy as np
 from scipy.signal import find_peaks
 
 # Shared maximum AHP trough-search interval for all analysis workflows.
-MAX_AHP_TROUGH_WINDOW_MS = 30.
+MAX_AHP_TROUGH_WINDOW_MS = 40.
 
 
 def crossing(t, v, level, start, stop, rising):
@@ -36,7 +36,7 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
     if ahp_window_ms <= 0:
         raise ValueError('AHP recovery window must be positive.')
     if not 0 < ahp_trough_window_ms <= MAX_AHP_TROUGH_WINDOW_MS:
-        raise ValueError('AHP trough search window must be greater than 0 and at most 30 ms.')
+        raise ValueError('AHP trough search window must be greater than 0 and at most 40 ms.')
     tm = t * 1000.
     dv = np.gradient(v, tm)
     peaks = detect_peaks(t, v, height, prominence, separation_ms)
@@ -63,6 +63,7 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
                "AHP Peak Membrane Voltage-1 (mV)": np.nan,
                "AHP Location (ms)": np.nan, "AHP Onset (ms)": np.nan,
                "AHP Rise (ms)": np.nan, "AHP Width (ms)": np.nan,
+               "AHP Return (ms)": np.nan, "AHP duration (ms)": np.nan,
                "Threshold Vm (mV)": np.nan, "AP amplitude (mV)": np.nan,
                "AHP amplitude from threshold (mV)": np.nan,
                "AHP trough Vm (mV)": np.nan, "AHP Rebound (ms)": np.nan,
@@ -119,7 +120,18 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
                     ahalf = baseline + (v[trough]-baseline)/2.
                     down = crossing(tm, v, ahalf, max(peak, first-1), trough, False)
                     up = crossing(tm, v, ahalf, trough, stop, True)
+                    # First upward arrival at onset voltage, including an exact sample hit.
+                    # Do not count the next AP onset or a post-stimulus transition.
+                    duration_stop = min(stop, int(np.searchsorted(t, end_s, side="left"))-1,
+                                        next_start-1 if n+1 < len(peaks) else len(v)-1)
+                    return_ms = np.nan
+                    for j in range(trough, duration_stop):
+                        if v[j] < baseline <= v[j+1]:
+                            return_ms = float(tm[j] + (tm[j+1]-tm[j])*(baseline-v[j])/(v[j+1]-v[j]))
+                            break
                     row.update({
+                        "AHP Return (ms)": return_ms,
+                        "AHP duration (ms)": return_ms-ahp_on,
                         "AHP Peak Membrane Voltage-1 (mV)": float(v[trough]),
                         "AHP Location (ms)": float(tm[trough]),
                         "AHP Onset (ms)": ahp_on,
@@ -153,7 +165,7 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
     for row in rows:
         for block in ("SPIKE", "AHP"):
             origin = row[block+" Location (ms)"]
-            for label in (("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall", "Rebound") if block == "AHP" else ("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall")):
+            for label in (("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall", "Rebound", "Return") if block == "AHP" else ("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall")):
                 key = f"{block} {label} (ms)"
                 row.setdefault(key, np.nan)
                 row[f"{block} {label} relative (ms)"] = row[key]-origin
