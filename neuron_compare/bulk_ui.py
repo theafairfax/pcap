@@ -49,7 +49,7 @@ def render_bulk():
         trough_window = st.number_input('Bulk AHP trough search after AP half-fall (ms)',
                                         min_value=1.,max_value=Settings.ahp_trough_window_ms,
                                         value=Settings.ahp_trough_window_ms,step=1.,
-                                        help='Search up to 30 ms after AP half-fall (the shared maximum). Shorter windows exclude later minima; inspect late troughs for slow drift.')
+                                        help='Search up to 40 ms after AP half-fall (the shared maximum). Shorter windows exclude later minima; inspect late troughs for slow drift.')
         post_injection = st.checkbox('Allow AHP recovery after injection ends', value=True,
                                      help='Use recorded post-step voltage to measure the AHP, without including later action potentials.')
         manual = st.checkbox('Set bulk injection window manually')
