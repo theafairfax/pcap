@@ -59,7 +59,7 @@ class AHPResolutionWaveformTests(unittest.TestCase):
     def test_duration_resolution_excludes_unassessed_legacy(self):
         for r in self.rows:
             r['AHP duration assessed'] = 1
-        self.rows[0]['AHP duration (ms)'] = 12.
+        self.rows[0]['AHP duration (50%) (ms)'] = 12.
         self.rows[2]['AHP duration assessed'] = 0
         _, counts, stats = ahp_resolution_analysis(self.rows, self.groups, duration=True)
         self.assertEqual(counts['Resolved'].tolist(), [1, 0])
@@ -67,12 +67,27 @@ class AHPResolutionWaveformTests(unittest.TestCase):
         self.assertEqual(counts['Not assessed (legacy)'].tolist(), [1, 0])
         self.assertTrue(np.isfinite(stats.iloc[0]['p-value']))
         imported, _ = import_kinetics_csv(export_frame(self.rows, relative=True).to_csv(index=False).encode())
-        self.assertEqual(imported[0]['AHP duration (ms)'], 12.)
+        self.assertEqual(imported[0]['AHP duration (50%) (ms)'], 12.)
         self.assertEqual(imported[2]['AHP duration assessed'], 0)
-        old = export_frame(self.rows).drop(columns=['AHP duration recovery (%)'])
+        old = export_frame(self.rows).rename(columns={'AHP duration (50%) (ms)': 'AHP duration (ms)'}).drop(columns=['AHP duration recovery (%)'])
         legacy, _ = import_kinetics_csv(old.to_csv(index=False).encode())
-        self.assertTrue(np.isnan(legacy[0]['AHP duration (ms)']))
+        self.assertTrue(np.isnan(legacy[0]['AHP duration (50%) (ms)']))
         self.assertEqual(legacy[0]['AHP duration assessed'], 0)
+
+    def test_quarter_resolution_separate_from_half(self):
+        for r in self.rows:
+            r['AHP duration (25%) assessed'] = 1
+        self.rows[0]['AHP duration (25%) (ms)'] = 8.
+        self.rows[2]['AHP duration (25%) (ms)'] = 9.
+        _, counts, _ = ahp_resolution_analysis(self.rows, self.groups, duration=True, recovery=25)
+        self.assertEqual(counts['Resolved'].tolist(), [2, 0])
+        self.assertEqual(counts['Unresolved'].tolist(), [1, 3])
+        exported = export_frame(self.rows, relative=True)
+        imported, _ = import_kinetics_csv(exported.to_csv(index=False).encode())
+        self.assertEqual(imported[0]['AHP duration (25%) (ms)'], 8.)
+        old = exported.drop(columns=['AHP duration (25%) (ms)', 'AHP duration (25%) assessed'])
+        old, _ = import_kinetics_csv(old.to_csv(index=False).encode())
+        self.assertEqual(old[0]['AHP duration (25%) assessed'], 0)
 
     def test_undefined_all_resolved(self):
         rows = [row(i, i // 3) for i in range(6)]

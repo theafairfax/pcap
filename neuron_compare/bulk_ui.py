@@ -347,18 +347,19 @@ def render_groups(batch):
 
     with tabs[1]:
         render_measurements('Kinetics Measurements', time_plots, 'kinetics_measurements')
-        st.subheader('AHP duration resolution')
-        duration_chart, duration_counts, duration_tests = ahp_resolution_analysis(rows, active, duration=True)
-        st.plotly_chart(duration_chart, width='stretch', key='ahp_duration_resolution_chart')
-        st.caption('Resolved = first upward crossing of the onset/trough voltage midpoint after a resolved trough, before the next AP or injection end and within the capture window. All assessed AP-positive recordings are included; legacy recordings without 50% recovery duration measurements are excluded. Pearson chi-squared is an omnibus comparison; Fisher exact is provided for two groups with small expected counts.')
-        st.dataframe(duration_counts, hide_index=True, width='stretch')
-        st.dataframe(duration_tests, hide_index=True, width='stretch')
-        st.download_button('Download AHP duration resolution counts CSV',
-                           duration_counts.to_csv(index=False).encode('utf-8-sig'),
-                           file_name='ahp_duration_resolution_counts.csv', mime='text/csv')
-        st.download_button('Download AHP duration resolution statistics CSV',
-                           duration_tests.to_csv(index=False).encode('utf-8-sig'),
-                           file_name='ahp_duration_resolution_statistics.csv', mime='text/csv')
+        for recovery in (50, 25):
+            st.subheader(f'AHP duration ({recovery}%) resolution')
+            duration_chart, duration_counts, duration_tests = ahp_resolution_analysis(rows, active, duration=True, recovery=recovery)
+            st.plotly_chart(duration_chart, width='stretch', key=f'ahp_duration_{recovery}_resolution_chart')
+            st.caption(f'Resolved = first upward crossing of {recovery}% recovery from trough toward onset voltage after a resolved trough, before the next AP or injection end and within the capture window. All assessed AP-positive recordings are included; legacy recordings without the corresponding recovery duration measurements are excluded. Pearson chi-squared is an omnibus comparison; Fisher exact is provided for two groups with small expected counts.')
+            st.dataframe(duration_counts, hide_index=True, width='stretch')
+            st.dataframe(duration_tests, hide_index=True, width='stretch')
+            st.download_button(f'Download AHP duration ({recovery}%) resolution counts CSV',
+                               duration_counts.to_csv(index=False).encode('utf-8-sig'),
+                               file_name=f'ahp_duration_{recovery}_resolution_counts.csv', mime='text/csv')
+            st.download_button(f'Download AHP duration ({recovery}%) resolution statistics CSV',
+                               duration_tests.to_csv(index=False).encode('utf-8-sig'),
+                               file_name=f'ahp_duration_{recovery}_resolution_statistics.csv', mime='text/csv')
     with tabs[2]:
         st.caption('First: raw average RMP and AP onset Vm; next: raw AP peak and AHP trough Vm; '
                    'then: AP peak height and positive AHP trough depth relative to AP onset; '

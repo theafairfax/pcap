@@ -64,6 +64,7 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
                "AHP Location (ms)": np.nan, "AHP Onset (ms)": np.nan,
                "AHP Rise (ms)": np.nan, "AHP Width (ms)": np.nan,
                "AHP Return (ms)": np.nan, "AHP duration (ms)": np.nan,
+               "AHP Return 25% (ms)": np.nan, "AHP duration (25%) (ms)": np.nan,
                "Threshold Vm (mV)": np.nan, "AP amplitude (mV)": np.nan,
                "AHP amplitude from threshold (mV)": np.nan,
                "AHP trough Vm (mV)": np.nan, "AHP Rebound (ms)": np.nan,
@@ -129,7 +130,15 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
                         if v[j] < ahalf <= v[j+1]:
                             return_ms = float(tm[j] + (tm[j+1]-tm[j])*(ahalf-v[j])/(v[j+1]-v[j]))
                             break
+                    quarter = v[trough] + .25*(baseline-v[trough])
+                    return25 = np.nan
+                    for j in range(trough, duration_stop):
+                        if v[j] < quarter <= v[j+1]:
+                            return25 = float(tm[j] + (tm[j+1]-tm[j])*(quarter-v[j])/(v[j+1]-v[j]))
+                            break
                     row.update({
+                        "AHP Return 25% (ms)": return25,
+                        "AHP duration (25%) (ms)": return25-ahp_on,
                         "AHP Return (ms)": return_ms,
                         "AHP duration (ms)": return_ms-ahp_on,
                         "AHP Peak Membrane Voltage-1 (mV)": float(v[trough]),
@@ -165,7 +174,7 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
     for row in rows:
         for block in ("SPIKE", "AHP"):
             origin = row[block+" Location (ms)"]
-            for label in (("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall", "Rebound", "Return") if block == "AHP" else ("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall")):
+            for label in (("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall", "Rebound", "Return", "Return 25%") if block == "AHP" else ("Location", "Onset", "Rise 10%", "Rise 90%", "Half rise", "Half fall")):
                 key = f"{block} {label} (ms)"
                 row.setdefault(key, np.nan)
                 row[f"{block} {label} relative (ms)"] = row[key]-origin

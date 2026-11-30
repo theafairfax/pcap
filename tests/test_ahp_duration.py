@@ -34,3 +34,14 @@ class AHPDurationTests(unittest.TestCase):
         t,v = self.waveform()
         r = analyze_events(t,v,0.,.058,ahp_post_injection=True)[0]
         self.assertTrue(np.isnan(r['AHP duration (ms)']))
+
+    def test_quarter_only_and_ordering(self):
+        t,v = self.waveform(-73.)
+        r = analyze_events(t,v,0.,.09)[0]
+        self.assertTrue(np.isfinite(r['AHP duration (25%) (ms)']))
+        self.assertTrue(np.isnan(r['AHP duration (ms)']))
+        target = r['AHP trough Vm (mV)'] + .25*(r['Threshold Vm (mV)']-r['AHP trough Vm (mV)'])
+        self.assertAlmostEqual(np.interp(r['AHP Return 25% (ms)'],t*1000,v), target)
+        t,v = self.waveform()
+        r = analyze_events(t,v,0.,.09)[0]
+        self.assertLessEqual(r['AHP duration (25%) (ms)'], r['AHP duration (ms)'])

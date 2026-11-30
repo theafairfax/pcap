@@ -42,4 +42,4 @@ The eight voltage panels appear in this order: (1) Average RMP (raw mV), (2) AP 
 
 Each boxplot contributes **one recording**, not each sweep used to estimate that recording's RMP. Missing RMPs are excluded only from RMP-dependent panels. Older CSVs without these values can show empty panels; process the original recordings for complete values.
 
-The Kinetics Measurements tab includes AHP duration boxplots and a separate duration-resolution contingency analysis (Pearson chi-squared, Fisher exact for sparse two-group tables). The denominator is assessed AP-positive recordings, including unresolved troughs. Legacy CSVs without the 50% recovery duration definition are excluded from this categorical test.
+AHP duration (25%) and AHP duration (50%) are elapsed times from AHP onset to the first upward crossing after the resolved trough of 25% or 50% of the voltage distance from trough to onset, respectively. Both use the same recovery boundaries; missing crossings remain blank. Separate resolution analyses count assessed AP-positive recordings, with unassessed legacy rows excluded. Previous explicitly labeled 50% exports retain D50, but must be regenerated for D25.
