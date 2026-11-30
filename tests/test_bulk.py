@@ -54,7 +54,7 @@ class BulkTests(unittest.TestCase):
             self.assertEqual(row['Status'],'Error')
             self.assertIn('Invalid voltage channel',row['Detail'])
         with patch('neuron_compare.bulk.load_recording',return_value=sweeps):
-            row=analyze_file(b'x','partial.axgx',settings=Settings(end_ms=20.2))
+            row=analyze_file(b'x','partial.axgx',settings=Settings(start_ms=19.5,end_ms=20.2))
         self.assertEqual(row['Status'],'Partial')
         self.assertEqual(row['Sweep'],1)
         self.assertTrue(np.isnan(row['AHP Trough Vm (mV)']))
@@ -85,3 +85,18 @@ class BulkTests(unittest.TestCase):
         for groups in (([],['b']),(['a'],['a']),(['a'],['unknown'])):
             with self.assertRaises(ValueError):
                 compare_groups([a,b],*groups)
+
+    def test_skips_late_only_and_spontaneous_sweeps(self):
+        sweeps = self.sweeps()
+        t = sweeps[1].time
+        late = Sweep(0, t, sweeps[1].voltage,
+                     np.where((t >= .03) & (t < .065), 100., 0.))
+        early = Sweep(1, t, sweeps[1].voltage,
+                      np.where((t >= .01) & (t < .07), 100., 0.))
+        with patch('neuron_compare.bulk.load_recording', return_value=[late, early]):
+            row = analyze_file(b'x', 'filter.abf')
+        self.assertEqual(row['Sweep'], 1)
+        self.assertAlmostEqual(row['AP Location (ms)'], 20.)
+        self.assertEqual(row['APs in selected sweep'], 1)
+        with patch('neuron_compare.bulk.load_recording', return_value=[late]):
+            self.assertEqual(analyze_file(b'x', 'late.abf')['Status'], 'No AP')
