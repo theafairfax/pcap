@@ -17,10 +17,17 @@ class AHPDurationTests(unittest.TestCase):
         self.assertAlmostEqual(new['AHP Location (ms)'],56.)
         self.assertGreater(new['AHP Return (ms)'],56.)
         self.assertAlmostEqual(new['AHP duration (ms)'],new['AHP Return (ms)']-new['AHP Onset (ms)'])
-        self.assertAlmostEqual(np.interp(new['AHP Return (ms)'],t*1000,v),new['Threshold Vm (mV)'])
+        self.assertAlmostEqual(np.interp(new['AHP Return (ms)'],t*1000,v),(new['Threshold Vm (mV)']+new['AHP trough Vm (mV)'])/2)
+
+    def test_partial_recovery_resolves(self):
+        t,v = self.waveform(-68.)
+        r = analyze_events(t,v,0.,.09)[0]
+        self.assertTrue(np.isfinite(r['AHP duration (ms)']))
+        self.assertLess(v[-1], r['Threshold Vm (mV)'])
+        self.assertAlmostEqual(np.interp(r['AHP Return (ms)'],t*1000,v), (r['Threshold Vm (mV)']+r['AHP trough Vm (mV)'])/2)
 
     def test_unresolved_and_injection_boundary(self):
-        t,v = self.waveform(-70.)
+        t,v = self.waveform(-79.)
         r = analyze_events(t,v,0.,.09)[0]
         self.assertTrue(np.isfinite(r['AHP Location (ms)']))
         self.assertTrue(np.isnan(r['AHP duration (ms)']))
