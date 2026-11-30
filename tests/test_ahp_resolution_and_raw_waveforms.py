@@ -56,6 +56,20 @@ class AHPResolutionWaveformTests(unittest.TestCase):
         self.assertEqual(counts.iloc[0]['Unresolved'], 0)
         self.assertEqual(counts.iloc[0]['Excluded (no valid AP)'], 1)
 
+    def test_duration_resolution_excludes_unassessed_legacy(self):
+        for r in self.rows:
+            r['AHP duration assessed'] = 1
+        self.rows[0]['AHP duration (ms)'] = 12.
+        self.rows[2]['AHP duration assessed'] = 0
+        _, counts, stats = ahp_resolution_analysis(self.rows, self.groups, duration=True)
+        self.assertEqual(counts['Resolved'].tolist(), [1, 0])
+        self.assertEqual(counts['Unresolved'].tolist(), [1, 3])
+        self.assertEqual(counts['Not assessed (legacy)'].tolist(), [1, 0])
+        self.assertTrue(np.isfinite(stats.iloc[0]['p-value']))
+        imported, _ = import_kinetics_csv(export_frame(self.rows, relative=True).to_csv(index=False).encode())
+        self.assertEqual(imported[0]['AHP duration (ms)'], 12.)
+        self.assertEqual(imported[2]['AHP duration assessed'], 0)
+
     def test_undefined_all_resolved(self):
         rows = [row(i, i // 3) for i in range(6)]
         _, _, stats = ahp_resolution_analysis(rows, self.groups)

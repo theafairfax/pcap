@@ -9,7 +9,7 @@ After processing, download one of two concise kinetics exports:
 
 Each export contains the original 16 fields plus **AP peak Vm (mV)** and **AHP trough Vm (mV)**. These two fields are the directly sampled, absolute membrane voltages; unlike the landmark timestamps, they are **identical in both exports**. AP amplitude remains peak minus AP threshold, and AHP amplitude remains the positive depth from AP threshold to the trough. Older 16-column CSVs are still importable, with unavailable absolute voltages left blank.
 
-The AHP trough search defaults to **30 ms after AP half-fall** (also the maximum), matching Kinetics Visualizer. Bulk Kinetics allows a shorter cutoff, down to 1 ms. The search can stop earlier at the next AP or a recording/capture boundary; bulk can optionally include post-injection samples. Inspect late troughs for slow drift.
+The AHP trough search defaults to **40 ms after AP half-fall** (also the maximum), matching Kinetics Visualizer. Bulk Kinetics allows a shorter cutoff, down to 1 ms. The search can stop earlier at the next AP or a recording/capture boundary; bulk can optionally include post-injection samples. Inspect late troughs for slow drift.
 
 Time *durations*, including rise times and half-width, are unchanged between exports. Both exports include identifiers and electrophysiological measurements. Unresolved measurements are left empty rather than inferred.
 
@@ -31,3 +31,5 @@ Previously generated CSVs remain readable for available measures, but missing pr
 ### Injection-relative AP eligibility
 
 Only AP peaks in the first 75% of the positive current step are eligible. The first qualifying sweep in recording order contributes its first eligible AP. The cutoff does not shorten the AHP recovery window. With no usable current trace, set both injection bounds manually; otherwise the legacy full-sweep fallback applies. A known current trace with no positive step is excluded unless manually overridden. Reprocess previous exports to apply the new selection rule.
+
+AHP duration is the elapsed time from AHP onset to the first upward arrival at the onset voltage after a resolved trough, within the recovery capture and before injection cessation or the next AP. Unresolved durations are blank; AHP duration assessed distinguishes newly analyzed recordings from legacy CSVs.

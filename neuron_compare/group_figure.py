@@ -204,7 +204,7 @@ def _draw_combined_boxplots(figures, columns=3, title="", waveform=None):
         fig.suptitle(str(title).strip(), fontsize=19, fontweight="bold",
                      x=.5, y=.984, ha="center", wrap=True)
     fig.text(.5, .917 if title else .958,
-             "Time-based kinetic measurements (ms) are relative to the AP peak (t = 0 ms).",
+             "Timing landmarks are relative to AP peak (t = 0 ms); durations are elapsed intervals.",
              ha="center", va="top", fontsize=11, color="#475569")
 
     for index in range(total):

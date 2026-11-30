@@ -49,7 +49,7 @@ def render_bulk():
         trough_window = st.number_input('Bulk AHP trough search after AP half-fall (ms)',
                                         min_value=1.,max_value=Settings.ahp_trough_window_ms,
                                         value=Settings.ahp_trough_window_ms,step=1.,
-                                        help='Search up to 30 ms after AP half-fall (the shared maximum). Shorter windows exclude later minima; inspect late troughs for slow drift.')
+                                        help='Search up to 40 ms after AP half-fall (the shared maximum). Shorter windows exclude later minima; inspect late troughs for slow drift.')
         post_injection = st.checkbox('Allow AHP recovery after injection ends', value=True,
                                      help='Use recorded post-step voltage to measure the AHP, without including later action potentials.')
         manual = st.checkbox('Set bulk injection window manually')
@@ -347,6 +347,18 @@ def render_groups(batch):
 
     with tabs[1]:
         render_measurements('Kinetics Measurements', time_plots, 'kinetics_measurements')
+        st.subheader('AHP duration resolution')
+        duration_chart, duration_counts, duration_tests = ahp_resolution_analysis(rows, active, duration=True)
+        st.plotly_chart(duration_chart, width='stretch', key='ahp_duration_resolution_chart')
+        st.caption('Resolved = first return to AHP onset voltage after a resolved trough, before the next AP or injection end and within the capture window. All assessed AP-positive recordings are included; legacy recordings without duration measurements are excluded. Pearson chi-squared is an omnibus comparison; Fisher exact is provided for two groups with small expected counts.')
+        st.dataframe(duration_counts, hide_index=True, width='stretch')
+        st.dataframe(duration_tests, hide_index=True, width='stretch')
+        st.download_button('Download AHP duration resolution counts CSV',
+                           duration_counts.to_csv(index=False).encode('utf-8-sig'),
+                           file_name='ahp_duration_resolution_counts.csv', mime='text/csv')
+        st.download_button('Download AHP duration resolution statistics CSV',
+                           duration_tests.to_csv(index=False).encode('utf-8-sig'),
+                           file_name='ahp_duration_resolution_statistics.csv', mime='text/csv')
     with tabs[2]:
         st.caption('First: raw average RMP and AP onset Vm; next: raw AP peak and AHP trough Vm; '
                    'then: AP peak height and positive AHP trough depth relative to AP onset; '

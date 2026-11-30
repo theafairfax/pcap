@@ -12,7 +12,7 @@ from scipy.stats import chi2_contingency, fisher_exact
 from .bulk import results_frame
 
 
-def ahp_resolution_analysis(rows, groups):
+def ahp_resolution_analysis(rows, groups, duration=False):
     """Return a percent-stacked bar plot, group counts and omnibus test table.
 
     One recording is one observation. This is *not* valid for repeated files
@@ -24,17 +24,26 @@ def ahp_resolution_analysis(rows, groups):
         cohort = indexed.loc[list(ids)]
         ap = pd.to_numeric(cohort['AP Location (ms)'], errors='coerce')
         eligible = cohort.loc[ap.notna() & cohort['Status'].isin(('OK', 'Partial'))]
+        unassessed = 0
+        if duration:
+            assessed = pd.to_numeric(eligible['AHP duration assessed'], errors='coerce').eq(1)
+            unassessed = int((~assessed).sum())
+            eligible = eligible.loc[assessed]
         trough = pd.to_numeric(eligible['AHP Location (ms)'], errors='coerce')
         depth = pd.to_numeric(eligible['AHP Amplitude from AP threshold (mV)'], errors='coerce')
         # Legacy 16-column files still contain these two measures. Missing
         # absolute Vm must not cause a resolved trough to be counted as missing.
         resolved = trough.notna() & depth.notna() & (depth < 0)
+        if duration:
+            values = pd.to_numeric(eligible['AHP duration (ms)'], errors='coerce')
+            resolved = resolved & np.isfinite(values) & (values > 0)
         yes = int(resolved.sum())
         no = int(len(eligible) - yes)
         records.append({
             'Group': name, 'Resolved': yes, 'Unresolved': no,
             'AP-positive n': len(eligible),
-            'Excluded (no valid AP)': len(cohort) - len(eligible),
+            'Excluded (no valid AP)': len(cohort) - len(eligible) - unassessed,
+            **({'Not assessed (legacy)': unassessed} if duration else {}),
             'Resolved (%)': 100. * yes / len(eligible) if len(eligible) else np.nan,
         })
     counts = pd.DataFrame(records)
@@ -77,7 +86,7 @@ def ahp_resolution_analysis(rows, groups):
     if np.isfinite(fisher_p):
         report += f' · Fisher exact p={fisher_p:.4g}'
     fig.update_layout(
-        title='AHP trough identification by group',
+        title='AHP duration resolution by group' if duration else 'AHP trough identification by group',
         barmode='stack', template='plotly_white', height=450,
         yaxis=dict(title='AP-positive recordings (%)', range=[0, 105]),
         xaxis_title='Experimental group',

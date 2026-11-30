@@ -41,3 +41,5 @@ The omnibus **Pearson chi-squared** test compares the group-by-resolution contin
 The eight voltage panels appear in this order: (1) Average RMP (raw mV), (2) AP onset Vm (raw mV), (3) AP peak Vm (raw mV), (4) AHP trough Vm (raw mV), (5) AP peak above AP onset (positive mV), (6) AHP trough depth below AP onset (positive mV), (7) AP peak minus average RMP (signed mV), and (8) AHP trough minus average RMP (signed mV). Multiplicity corrections span the numerical comparisons and all group pairs.
 
 Each boxplot contributes **one recording**, not each sweep used to estimate that recording's RMP. Missing RMPs are excluded only from RMP-dependent panels. Older CSVs without these values can show empty panels; process the original recordings for complete values.
+
+The Kinetics Measurements tab includes AHP duration boxplots and a separate duration-resolution contingency analysis (Pearson chi-squared, Fisher exact for sparse two-group tables). The denominator is assessed AP-positive recordings, including unresolved troughs. Legacy CSVs without duration assessment are excluded from this categorical test.

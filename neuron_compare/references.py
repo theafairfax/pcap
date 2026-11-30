@@ -5,7 +5,7 @@ import numpy as np
 from .core import ANALYSIS_VERSION, LEGACY_ANALYSIS_VERSION
 from .measurements import analyze_events, MAX_AHP_TROUGH_WINDOW_MS
 
-SUPPORTED_REFERENCE_VERSIONS = (ANALYSIS_VERSION, 'first-event-1.4', 'first-event-1.3', 'first-event-1.1', LEGACY_ANALYSIS_VERSION)
+SUPPORTED_REFERENCE_VERSIONS = (ANALYSIS_VERSION, 'first-event-1.5', 'first-event-1.4', 'first-event-1.3', 'first-event-1.1', LEGACY_ANALYSIS_VERSION)
 
 
 def clean(value):
@@ -45,8 +45,8 @@ def parse_collection(data):
         if t.ndim != 1 or v.shape != t.shape or len(t) < 3 or not np.all(np.isfinite(t)) or not np.all(np.isfinite(v)) or not np.all(np.diff(t) > 0):
             raise ValueError('Reference waveform must contain finite, increasing time and matching voltage.')
         event['measurements'] = {k: np.nan if value is None else value for k,value in event['measurements'].items()}
-        if event['analysis_version'] not in (ANALYSIS_VERSION, 'first-event-1.4'):
-            # Re-evaluate legacy captures using the shared 30 ms trough rule.
+        if event['analysis_version'] != ANALYSIS_VERSION:
+            # Re-evaluate legacy captures using the shared 40 ms trough rule.
             # Stored captures may end sooner; do not extrapolate missing samples.
             settings = dict(event['settings'])
             settings.pop('start_ms', None); settings.pop('end_ms', None)

@@ -58,7 +58,7 @@ def render_visualizer():
             height=st.number_input('Minimum AP peak (mV)',value=-10.)
             prominence=st.number_input('Minimum prominence (mV)',min_value=0.,value=20.)
             dvdt=st.number_input('Onset dV/dt (mV/ms)',min_value=.1,value=20.)
-            ahp_window=st.number_input('Captured recovery after AP peak (ms)',min_value=1.,value=50.,help='Limits captured waveform and recovery measurements. AHP trough detection stops at most 30 ms after AP half-fall, or earlier at the capture boundary.')
+            ahp_window=st.number_input('Captured recovery after AP peak (ms)',min_value=1.,value=50.,help='Limits captured waveform and recovery measurements. AHP trough detection stops at most 40 ms after AP half-fall, or earlier at the capture boundary.')
             custom=st.checkbox('Set injection window manually')
             start=st.number_input('Injection start (ms)',min_value=0.,value=100.,disabled=not custom)
             end=st.number_input('Injection end (ms)',min_value=0.,value=600.,disabled=not custom)
@@ -209,7 +209,7 @@ def render_visualizer():
         alignment='Event location' if align_choice=='Peak / trough' else 'Event onset'
         st.plotly_chart(overlay(query,ref,[] if remote else pool,block,alignment,normalize,highlight),
                         width='stretch',key='overlay')
-        st.caption(('Black: your neuron · Gray: reference · Solid markers: yours · Dashed markers: reference. ' if compare_reference else 'Black: your neuron. ') + 'The AP view shows 2 ms before onset to 3 ms after AP half-fall; the AHP view extends to the trough and detected rebound peak when available, limited to captured samples. Each trace uses its own landmarks; axes fit the displayed pair.')
+        st.caption(('Black: your neuron · Gray: reference · Solid markers: yours · Dashed markers: reference. ' if compare_reference else 'Black: your neuron. ') + 'The AP view shows 2 ms before onset to 3 ms after AP half-fall; the AHP view extends to the trough, detected rebound peak and full return when available, limited to captured samples. Each trace uses its own landmarks; axes fit the displayed pair.')
         for event,label in ([(query,'Your neuron'),(ref,'Reference')] if compare_reference else [(query,'Your neuron')]):
             if not all(np.isfinite(event['measurements'].get(k,np.nan)) for k in ('SPIKE Onset (ms)','SPIKE Half fall (ms)')):
                 st.warning(label+': waveform display requires resolved AP onset and half-fall.')
