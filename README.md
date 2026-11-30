@@ -101,7 +101,7 @@ uses milliseconds and mV. All reference and upload events use the same extractor
   minimum. Depth is signed trough minus AP onset Vm, not trough/absolute AP peak.
 - AHP rise: downward 10–90% interval from onset toward trough; width: duration
   between downward/upward half-depth crossings. It is not exponential decay tau.
-- AHP trough identification stops **30 ms after the AP half-fall** (the interpolated
+- AHP trough identification stops **40 ms after the AP half-fall** (the interpolated
   falling 50% crossing between AP onset Vm and peak), or earlier at the next AP
   onset, injection-window end (unless post-injection analysis is allowed), or
   configured capture limit. A trough at the search boundary is unresolved;
@@ -110,7 +110,7 @@ uses milliseconds and mV. All reference and upload events use the same extractor
   The wider search accommodates slower AHPs but can include slow voltage drift;
   check the selected trough against the raw recording.
 - Older local and Supabase references (versions 1.0, 1.1, and 1.3) are remeasured
-  from their stored waveform samples with the 30 ms trough criterion when loaded;
+  from their stored waveform samples with the 40 ms trough criterion when loaded;
   no re-upload is required if the original captured samples cover the trough.
   New references are saved as version 1.1.
 - No junction-potential correction, temperature correction, or automatic
@@ -262,7 +262,7 @@ reference collections and uses its own analysis settings.
    ID, selected sweep (reader's zero-based index), AP count in that sweep, detection
    settings, injection window, status, and AP/AHP metrics and marker times in ms/mV.
    **AP Half width (ms)** and **AHP Half width (ms)** are half-fall minus half-rise,
-   equivalent to the visualizer's half-height width. The default 30 ms after
+   equivalent to the visualizer's half-height width. The default 40 ms after
    AP half-fall trough cutoff also applies to bulk analysis (adjustable down to
    1 ms). AHP recovery/half-width can extend beyond the cutoff within the
    configured recovery capture.
