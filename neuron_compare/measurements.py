@@ -120,14 +120,14 @@ def analyze_events(t, v, start_s, end_s, height=-10., prominence=20.,
                     ahalf = baseline + (v[trough]-baseline)/2.
                     down = crossing(tm, v, ahalf, max(peak, first-1), trough, False)
                     up = crossing(tm, v, ahalf, trough, stop, True)
-                    # First upward arrival at onset voltage, including an exact sample hit.
+                    # First upward arrival at the onset/trough midpoint, including an exact sample hit.
                     # Do not count the next AP onset or a post-stimulus transition.
                     duration_stop = min(stop, int(np.searchsorted(t, end_s, side="left"))-1,
                                         next_start-1 if n+1 < len(peaks) else len(v)-1)
                     return_ms = np.nan
                     for j in range(trough, duration_stop):
-                        if v[j] < baseline <= v[j+1]:
-                            return_ms = float(tm[j] + (tm[j+1]-tm[j])*(baseline-v[j])/(v[j+1]-v[j]))
+                        if v[j] < ahalf <= v[j+1]:
+                            return_ms = float(tm[j] + (tm[j+1]-tm[j])*(ahalf-v[j])/(v[j+1]-v[j]))
                             break
                     row.update({
                         "AHP Return (ms)": return_ms,
